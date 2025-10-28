@@ -1,27 +1,52 @@
-&emsp;&emsp;本篇手册将讲述本项目的MaaFw Agent部分的设计、使用说明。当前的MaaGFL Agent实现了如下的功能：
+&emsp;&emsp;本篇文章用于说明如何启用MaaGFL中的Agent功能，当前实现了如下接口：
 
-1. 外部通知接口；
-2. Key的Win32API输入。
+1. 外部通知；
+2. 看门狗。
 
-## 一、外部通知
+## 一、快速开始
 
-&emsp;&emsp;Agent目前以Custom Action的方式实现了**Telegram Bot**、**企业微信群通知**两个外部通知API。其均定义在`agent/action/log.py`中。同时提供了如下的两个单独的Python测试脚本：
+### 1.1 配置文件
 
-1. `tools/notification/telegram.py`
-2. `tools/notification/wechat.py`
+&emsp;&emsp;MaaGFL中的Agent部分需要修改配置文件`agent/agent.conf`，其默认内容如下：
 
-如要使用这两项外部通知，请按照下一小节中的内容搭建外部通知环境，并通过上述两项脚本确认其正常接收消息。
+```conf
+##### Section I : External Notification
 
-### 1.1 环境搭建
+# Wechat || Telegram
+Default_ExtNotify=Wechat
 
-#### 1.1.1 Telegram Bot
+# Telegram Bot Token
+Bot_Token=
+# Telegram Chat ID
+Chat_ID=
+# Wechat Bot Webhook
+Webhook_Key=
+
+##### Section II : Watchdog
+
+# Watchdog check interval in seconds (default: 5.0)
+# Recommended range: 0.5 - 3600 seconds
+WD_Interval=5.0
+```
+
+其中：
+
+1. `Default_ExtNotify`用于指定外部通知接口，选填`Telegram`或`Wechat`；
+2. `Bot_Token`为Telegram Bot Token，可以不填；
+3. `Chat_ID`为Telegram Bot与你账号直接的Chat ID，可以不填；
+4. `Webhook_Key`为企业微信群通知的Webhook，可以不填；
+5. `WD_Interval`用于指定看门狗轮询间隔时间，单位为秒。
+
+### 1.2 创建外部通知
+
+#### 1.2.1 Telegram Bot
 
 1. 首先在电报的`BotFather`中通过`/start`激活该Bot；
 2. 使用命令`/newbot`来创建机器人，接着为其配置用户名、名称等；
 3. 在完成(2)后取得该机器人的Token；
-4. 向该机器人发送一条消息（即，创建一个对话）
-5. 通过`tools/notification/telegram.py`发送消息测试，该脚本将以最新的对话作为ChatID；
-6. 确认在Telegram上收到了机器人发送的消息，即我们在(5)中发送的内容。
+4. 向该机器人发送一条消息(即，创建一个对话)，并获取ChatID；
+5. (可选)通过`tools/notification/telegram.py`发送消息测试，该脚本将以最新的对话作为ChatID；
+6. (可选)确认在Telegram上收到了机器人发送的消息，即我们在(5)中发送的内容。
 
 如此，我们变得到了`Bot_Token`和`Chat_ID`两个内容，这两项内容将作为MaaFW的外部通知参数使用。为安全性，请勿向他人泄露这两项数据。
 
@@ -34,13 +59,13 @@
 5049126023
 ```
 
-#### 1.1.2 Wechat
+#### 1.2.2 Wechat
 
-1. 首先创建一个企业微信的群聊天（如果人数不足，则创建两个Bot将其邀请到群聊中）；
+1. 首先创建一个企业微信的群聊天(如果人数不足，则创建两个Bot将其邀请到群聊中)；
 2. 在群聊天中找到**消息推送**，选择添加一个消息推送，这里我们需要填入名称、描述等；
 3. 我们完成(2)后，将获得一个`Webhook`，这里我们将其保存并记录；
-4. 通过`tools/notification/wechat.py`向微信群通知发送消息，确认其正常工作；
-5. 查看企业微信群，确认收到了我们在(4)中发送的内容。
+4. (可选)通过`tools/notification/wechat.py`向微信群通知发送消息，确认其正常工作；
+5. (可选)查看企业微信群，确认收到了我们在(4)中发送的内容。
 
 如此，我们变得到了`Webhook`，这项内容将作为MaaFw的外部通知参数使用。为安全性，请勿向他人泄露这项数据。
 
@@ -51,40 +76,55 @@
 066hj7e3-891b-4b3a-acd5-8a874876hsf9
 ```
 
-### 1.2 Agent配置
+### 1.3 测试用例
 
-&emsp;&emsp;在`agent/agent.conf`中有如下配置：
+&emsp;&emsp;假设我们现在已经通过([1.2小节](#12-创建外部通知))配置了获得了外部通知的链接，我们现在修改上述默认配置为：
 
 ```conf
-########## Section I : 外部通知 ##########
+##### Section I : External Notification
 
 # Wechat || Telegram
 Default_ExtNotify=Wechat
 
 # Telegram Bot Token
-Bot_Token=
+Bot_Token=1234567890:AAEC_WfYcYFVrPEMILisj60VeLVlkjvtoI8
 # Telegram Chat ID
-Chat_ID=
+Chat_ID=5049126023
 # Wechat Bot Webhook
-Webhook_Key=
+Webhook_Key=066hj7e3-891b-4b3a-acd5-8a874876hsf9
+
+##### Section II : Watchdog
+
+# Watchdog check interval in seconds (default: 5.0)
+# Recommended range: 0.5 - 3600 seconds
+WD_Interval=5.0
 ```
 
-其中：
+&emsp;&emsp;在MaaGFL中`Custom Server`一栏中提供了多个测试用例：
 
-1. `Default_ExtNotify`用于指定外部通知接口，可以填入`Telegram`或`Wechat`；
-2. `Bot_Token`为Telegram Bot Token，可以不填；
-3. `Chat_ID`为Telegram Bot与你账号直接的Chat ID，可以不填；
-4. `Webhook_Key`为企业微信群通知的Webhook，可以不填。
+1. `默认外部通知接口`，通过`Default_ExtNotify`指定的接口发送一条测试消息；
+2. `Telegram消息测试`，向Telegram发送一条测试消息；
+3. `企业微信消息测试`，向企业微信群通知发送一条测试消息；
+4. `看门狗测试_正常情况`，测试看门狗运行状况，依赖于`默认外部通知接口`，将会在相应平台收到含有`[watchdog]`标识的消息；
+5. `看门狗测试_超时情况`，测试看门狗运行状况，依赖于`默认外部通知接口`，将会在相应平台收到含有`[watchdog]`标识的消息。
 
-### 1.3 开发相关
+## 二、Pipeline
 
-&emsp;&emsp;本小节将介绍编写MaaFw Pipeline中提供的Custom Action，以方便开发人员使用。
+&emsp;&emsp;本节将介绍编写MaaFw Pipeline中提供的Custom Action，以方便开发人员使用。这些测试用例都可以在：
+
+```sh
+/assets/resource/pipeline/tasks/CustomServer
+```
+
+中找到完整的参考用例。
+
+### 2.1 外部通知
 
 &emsp;&emsp;外部通知目前均使用一套模板化的配置：
 
-1. `parametric_log`，将消息输出到终端（如启用GUI则是右侧日志区）；
-2. `parametric_telegram`，将消息输出到Telegram（需要配置Bot_Token和Chat_ID）；
-3. `parametric_wechat`，将消息输出到企业微信群通知（需要配置Webhook）；
+1. `parametric_log`，将消息输出到终端(如启用GUI则是右侧日志区)；
+2. `parametric_telegram`，将消息输出到Telegram(需要配置Bot_Token和Chat_ID)；
+3. `parametric_wechat`，将消息输出到企业微信群通知(需要配置Webhook)；
 4. `parametric_extnotify`，根据用户`Default_ExtNotify`中的选择将消息推送到电报或微信。
 
 上述4个Action均以如此的形式调用：
@@ -113,3 +153,136 @@ Webhook_Key=
 2. `type`用于指定日志等级，目前只实现了Info和Debug；
 3. `message`为传出的消息，通过`parameters`进行参数化配置；
 4. `increment_Task_Counter`目前在Python中编写了一个计数器，每调用一次`count`将增加`1`。
+
+### 2.2 看门狗
+
+#### 2.2.1 简介
+
+&emsp;&emsp;看门狗的工作流程如下：
+
+```c
+/*
+ *                         [开始]
+ *                           |
+ *                           v
+ *                [启动看门狗 watchdog_feed]
+ *                           |
+ *                           v
+ *                 +---------+----------------------------------------+
+ *                 |                                                  |
+ *                 v                                                  v
+ * [AgentServer按WD_Interval定期轮询状态]          [Pipeline执行，定期调用watchdog_feed更新last_feed]
+ *                 |                                                  |
+ *                 v                                                  |
+ *          [检查last_feed是否超时?] <----------------------------------+
+ *                 |
+ *                 v
+ *            超时判断分支:
+ *                 |
+ *       +---------+---------+----------------------+
+ *       |                   |                      |
+ *       v                   v                      v
+ * [last_feed>timeout_ms] [用户手动终止] [pipeline调用watchdog_stop]
+ *       |                   |                      |
+ *       v                   v                      v
+ *   [发送外部通知]        [按超时处理]            [发送外部通知]
+ *       |                   |                      |
+ *       v                   v                      v
+ *   [关闭看门狗]          [关闭看门狗]             [关闭看门狗]
+ *       |                   |                      |
+ *       +-------------------+----------------------+
+ *                           |
+ *                           v
+ *                         [结束]
+ * 
+ * 注释说明:
+ * - WD_Interval: AgentServer轮询看门狗状态的时间间隔
+ * - last_feed: 看门狗最后一次被喂食的时间戳
+ * - timeout_ms: 看门狗超时阈值(毫秒)
+ * - watchdog_feed(): 喂食看门狗函数，更新last_feed时间戳
+ * - watchdog_stop(): 显式停止看门狗函数
+ */
+```
+
+&emsp;&emsp;`watchdog_feed`调用方式如下：
+
+```json
+"Feed_Watchdog_1": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "watchdog_feed",
+    "custom_action_param": {
+        "timeout_ms": 10000,
+        "info": "正常测试看门狗 - 10秒超时 - 第1次喂狗"
+    },
+    "pre_delay": 100,
+    "post_delay": 500,
+    "next": [
+        "Notify_Status_1"
+    ]
+},
+```
+
+或是：
+
+```json
+"Feed_Watchdog_2": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "watchdog_feed",
+    "custom_action_param": {
+        "info": "第2次喂狗"
+    },
+    "pre_delay": 2000,
+    "post_delay": 500,
+    "next": [
+        "Notify_Status_2"
+    ]
+},
+```
+
+其中：
+
+1. `"timeout_ms": 10000,`用于指定看门狗超时阈值(如果不填，则使用默认的30秒作为超时阈值)；
+2. `"info": "第2次喂狗"`用于自定义调试输出内容(可以不填)。
+
+注意：如追求简洁，可以不传入`custom_action_param`，见([2.2.2小节](#222-pipeline编写))pipeline编写。
+
+&emsp;&emsp;`watchdog_stop`调用方式如下：
+
+```json
+"Stop_Watchdog": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "watchdog_stop",
+    "custom_action_param": {
+        "info": "正常测试完成，手动停止看门狗"
+    },
+    "pre_delay": 100,
+    "post_delay": 500,
+    "next": [
+        "Final_Notify"
+    ]
+},
+```
+
+&emsp;&emsp;额外地，在pipeline中调用可以只使用`watchdog_feed`，不一定需要显式指定`watchdog_stop`。
+
+<!-- 2.2.2 锚点 -->
+<span id = "ch:2.2.2"></span>
+
+#### 2.2.2 pipeline编写
+
+&emsp;&emsp;因此，对于一个包含有完整看门狗功能的pipeline，有如下的两种调用方式：
+
+##### 显式模式
+
+1. 首先，通过`watchdog_feed`包含参数`timeout_ms`进行看门狗的初始化；
+2. 然后，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于`timeout_ms`；
+3. 最后，在pipeline退出时，通过`watchdog_stop`显式地结束看门狗。
+
+##### feed only模式
+
+1. 首先，通过`watchdog_feed`不含有`timeout_ms`进行初始化，在`WatchdogFeedAction`中使用默认的30秒超时；
+2. 然后，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于30秒；
+3. 最后，在pipeline退出时，不需要通过`watchdog_stop`或其他操作关闭看门狗，等待看门狗超时后自行关闭。
