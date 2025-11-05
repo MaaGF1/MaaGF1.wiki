@@ -5,6 +5,8 @@
 1. 外部通知；
 2. 看门狗。
 
+&emsp;&emsp;Release版本中对应的Agent将会以名为`maa_agent.exe`的后台程序独立运行，可以在任务管理器中查看。
+
 ## 一、快速开始
 
 ### 1.1 配置文件
@@ -303,3 +305,40 @@ WD_Interval=5.0
     ]
 },
 ```
+
+## 三、Python
+
+&emsp;&emsp;Agent基于Python中的`MaaFw`实现，在`interface.json`中有如下的两种定义方式：
+
+- python脚本
+
+```json
+"agent": {
+    "child_exec": "python",
+    "child_args": [
+        "{PROJECT_DIR}/agent/main.py"
+    ]
+},
+```
+
+- 二进制文件
+
+```json
+"agent": {
+    "child_exec": "{PROJECT_DIR}/agent/dist/maa_agent.exe",
+    "child_args": []
+},
+```
+
+Release默认选择以二进制的方式运行Agent，以避免用户手动安装Python环境。
+
+### 3.1 工程架构
+
+### 3.2 模块设计
+
+#### 3.2.1 Action
+
+#### 3.2.2 Recognition
+
+#### 3.2.3 Others
+
