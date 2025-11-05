@@ -50,7 +50,7 @@ WD_Interval=5.0
 5. (可选)通过`tools/notification/telegram.py`发送消息测试，该脚本将以最新的对话作为ChatID；
 6. (可选)确认在Telegram上收到了机器人发送的消息，即我们在(5)中发送的内容。
 
-如此，我们变得到了`Bot_Token`和`Chat_ID`两个内容，这两项内容将作为MaaFW的外部通知参数使用。为安全性，请勿向他人泄露这两项数据。
+如此，我们得到`Bot_Token`和`Chat_ID`两个内容，这两项内容将作为MaaFW的外部通知参数使用。为安全性，请勿向他人泄露这两项数据。
 
 额外的，`Token`和`Chat ID`格式如下：
 
@@ -69,7 +69,7 @@ WD_Interval=5.0
 4. (可选)通过`tools/notification/wechat.py`向微信群通知发送消息，确认其正常工作；
 5. (可选)查看企业微信群，确认收到了我们在(4)中发送的内容。
 
-如此，我们变得到了`Webhook`，这项内容将作为MaaFw的外部通知参数使用。为安全性，请勿向他人泄露这项数据。
+如此，我们得到`Webhook`，这项内容将作为MaaFw的外部通知参数使用。为安全性，请勿向他人泄露这项数据。
 
 额外的，`Webhook`格式如下：
 
@@ -280,13 +280,13 @@ WD_Interval=5.0
 ##### 显式模式
 
 1. 首先，通过`watchdog_feed`包含参数`timeout_ms`进行看门狗的初始化；
-2. 然后，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于`timeout_ms`；
+2. 接着，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于`timeout_ms`；
 3. 最后，在pipeline退出时，通过`watchdog_stop`显式地结束看门狗。
 
 ##### feed only模式
 
-1. 首先，通过`watchdog_feed`不含有`timeout_ms`进行初始化，在`WatchdogFeedAction`中使用默认的30秒超时；
-2. 然后，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于30秒；
+1. 首先，通过`watchdog_feed`不含有`timeout_ms`或`custom_action_param`进行初始化，在`WatchdogFeedAction`中使用默认的30秒超时；
+2. 接着，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于30秒；
 3. 最后，在pipeline退出时，不需要通过`watchdog_stop`或其他操作关闭看门狗，等待看门狗超时后自行关闭。
 
 因此，feed only模式的最简形式为：
