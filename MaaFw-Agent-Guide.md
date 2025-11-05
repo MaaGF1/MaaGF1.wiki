@@ -32,9 +32,9 @@ WD_Interval=5.0
 其中：
 
 1. `Default_ExtNotify`用于指定外部通知接口，选填`Telegram`或`Wechat`；
-2. `Bot_Token`为Telegram Bot Token，可以不填；
-3. `Chat_ID`为Telegram Bot与你账号直接的Chat ID，可以不填；
-4. `Webhook_Key`为企业微信群通知的Webhook，可以不填；
+2. (可选)`Bot_Token`为Telegram Bot Token；
+3. (可选)`Chat_ID`为Telegram Bot与你账号直接的Chat ID；
+4. (可选)`Webhook_Key`为企业微信群通知的Webhook；
 5. `WD_Interval`用于指定看门狗轮询间隔时间，单位为秒。
 
 ### 1.2 创建外部通知
@@ -45,6 +45,8 @@ WD_Interval=5.0
 2. 使用命令`/newbot`来创建机器人，接着为其配置用户名、名称等；
 3. 在完成(2)后取得该机器人的Token；
 4. 向该机器人发送一条消息(即，创建一个对话)，并获取ChatID；
+- 通过`https://api.telegram.org/bot{token}/getUpdates`打开一个页面，其中`{token}`为(3)中获取的Token(注意，`{`和`}`也需要一并删除替换)；
+- 向机器人发送一次消息后，再次访问该链接，在`"chat"`一栏中，`id`即为我们需要的`ChatID`，同时可以通过其余的用户名、账号名等确定该账号为你的Telegram账号；
 5. (可选)通过`tools/notification/telegram.py`发送消息测试，该脚本将以最新的对话作为ChatID；
 6. (可选)确认在Telegram上收到了机器人发送的消息，即我们在(5)中发送的内容。
 
@@ -286,3 +288,16 @@ WD_Interval=5.0
 1. 首先，通过`watchdog_feed`不含有`timeout_ms`进行初始化，在`WatchdogFeedAction`中使用默认的30秒超时；
 2. 然后，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于30秒；
 3. 最后，在pipeline退出时，不需要通过`watchdog_stop`或其他操作关闭看门狗，等待看门狗超时后自行关闭。
+
+因此，feed only模式的最简形式为：
+
+```json
+"Feed_Watchdog": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "watchdog_feed",
+    "next": [
+        "Notify_Status_1"
+    ]
+},
+```
