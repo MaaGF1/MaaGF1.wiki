@@ -48,15 +48,11 @@ WD_Interval=5.0
 1. 首先在电报的`BotFather`中通过`/start`激活该Bot；
 2. 使用命令`/newbot`来创建机器人，接着为其配置用户名、名称等；
 3. 在完成(2)后取得该机器人的Token；
-4. 向该机器人发送一条消息(即，创建一个对话)，并获取ChatID；
-- 通过`https://api.telegram.org/bot{token}/getUpdates`打开一个页面，其中`{token}`为(3)中获取的Token(注意，`{`和`}`也需要一并删除替换)；
-- 向机器人发送一次消息后，再次访问该链接，在`"chat"`一栏中，`id`即为我们需要的`ChatID`，同时可以通过其余的用户名、账号名等确定该账号为你的Telegram账号；
+4. 向该机器人发送一条消息(即，创建一个对话)，并获取ChatID，参考([附录4.1.1](#411-telegram))；
 5. (可选)通过`tools/notification/telegram.py`发送消息测试，该脚本将以最新的对话作为ChatID；
 6. (可选)确认在Telegram上收到了机器人发送的消息，即我们在(5)中发送的内容。
 
-如此，我们得到`Bot_Token`和`Chat_ID`两个内容，这两项内容将作为MaaFW的外部通知参数使用。为安全性，请勿向他人泄露这两项数据。
-
-额外的，`Token`和`Chat ID`格式如下：
+如此，我们得到`Bot_Token`和`Chat_ID`两个内容，这两项内容将作为MaaFW的外部通知参数使用。为安全性，请勿向他人泄露这两项数据。格式如下：
 
 ```sh
 # Token
@@ -69,17 +65,15 @@ WD_Interval=5.0
 
 1. 首先创建一个企业微信的群聊天(如果人数不足，则创建两个Bot将其邀请到群聊中)；
 2. 在群聊天中找到**消息推送**，选择添加一个消息推送，这里我们需要填入名称、描述等；
-3. 我们完成(2)后，将获得一个`Webhook`，这里我们将其保存并记录；
+3. 我们完成(2)后，将获得一个`Webhook`，这里我们将其保存并记录，参考([附录4.1.2](#412-wechat))；
 4. (可选)通过`tools/notification/wechat.py`向微信群通知发送消息，确认其正常工作；
 5. (可选)查看企业微信群，确认收到了我们在(4)中发送的内容。
 
-如此，我们得到`Webhook`，这项内容将作为MaaFw的外部通知参数使用。为安全性，请勿向他人泄露这项数据。
-
-额外的，`Webhook`格式如下：
+如此，我们得到`Webhook`，这项内容将作为MaaFw的外部通知参数使用。为安全性，请勿向他人泄露这项数据。格式如下：
 
 ```sh
 # Webhook
-066hj7e3-891b-4b3a-acd5-8a874876hsf9
+12345678-abcd-1a1b-2a2b-1234567890a
 ```
 
 ### 1.3 测试用例
@@ -97,7 +91,7 @@ Bot_Token=1234567890:AAEC_WfYcYFVrPEMILisj60VeLVlkjvtoI8
 # Telegram Chat ID
 Chat_ID=5049126023
 # Wechat Bot Webhook
-Webhook_Key=066hj7e3-891b-4b3a-acd5-8a874876hsf9
+Webhook_Key=12345678-abcd-1a1b-2a2b-1234567890a
 
 ##### Section II : Watchdog
 
@@ -332,13 +326,49 @@ WD_Interval=5.0
 
 Release默认选择以二进制的方式运行Agent，以避免用户手动安装Python环境。
 
-### 3.1 工程架构
+&emsp;&emsp;Agent中工程结构如下：
 
-### 3.2 模块设计
+```sh
+.
+├── action                      # Custom Action
+│   ├── include.py                  # 导入与全局变量
+│   ├── __init__.py                 # init
+│   ├── input.py                    # 鼠标、键盘事件
+│   ├── log.py                      # 日志、外部通知
+│   └── watchdog.py                 # 看门狗
+├── agent.conf                  # 程序配置文件
+├── build.spec                  # pyinstaller
+├── main.py                     # main
+├── my_reco.py                  # Custom Recognition 占位符
+└── utils                       # Utils
+    ├── config.py                   # 配置文件解析器
+    └── __init__.py                 # init
+```
 
-#### 3.2.1 Action
+## 四、附录
 
-#### 3.2.2 Recognition
+### 4.1 外部通知
 
-#### 3.2.3 Others
+#### 4.1.1 Telegram
 
+1. 首先，通过`https://api.telegram.org/bot{token}/getUpdates`打开一个页面；
+- 其中`{token}`为([1.2.1小节](#121-telegram-bot))中获取的Token(注意，`{`和`}`也需要一并删除替换)；
+2. 向机器人发送一次消息后，再次访问该链接，预期输出结果如下：
+
+```json
+{"ok":true,"result":[{"update_id":1234567890,
+"message":{"message_id":1234567890,"from":{"id":1234567890,"is_bot":false,"first_name":"XXXXXX","last_name":"XXXXXX","username":"XXXXXX","language_code":"zh-hans"},"chat":{"id":00112233,"first_name":"XXXXXX","last_name":"XXXXXX","username":"XXXXXX","type":"private"},"date":1234567890,"text":"1"}}]}
+```
+
+3. 在`"chat"`一栏中，`id`即为我们需要的`ChatID`，即`00112233`
+- 同时可以通过其余的昵称、账号名等确定该账号为你的Telegram账号；
+
+#### 4.1.2 Wechat
+
+&emsp;&emsp;Webhook完整复制内容如下
+
+```
+https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=12345678-abcd-1a1b-2a2b-1234567890a
+```
+
+只需要使用`12345678-abcd-1a1b-2a2b-1234567890a`填入`agent.conf`即可。
