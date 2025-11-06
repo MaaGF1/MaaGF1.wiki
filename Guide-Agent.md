@@ -43,6 +43,8 @@ WD_Interval=5.0
 
 ### 1.2 创建外部通知
 
+&emsp;&emsp;外部通知不需下载电报或是微信应用程序，使用电报需要代理。
+
 #### 1.2.1 Telegram Bot
 
 1. 首先在电报的`BotFather`中通过`/start`激活该Bot；
