@@ -1,4 +1,4 @@
-# Agent使用指南
+# Agent指南
 
 &emsp;&emsp;本篇文章用于说明如何启用MaaGFL中的Agent功能，当前实现了如下接口：
 
