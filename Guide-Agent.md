@@ -381,7 +381,7 @@ https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=12345678-abcd-1a1b-2a2b-123
 
 ### 4.2 窗口优化
 
-&emsp;&emsp;在 LeonNagant/MaaGF1_Test#160 中提到了一个部分显卡可能出现的GDI失效的问题。因此在Agent中提供了一个如此的窗口优化器：
+&emsp;&emsp;在 [LeonNagant/MaaGF1_Test#160](https://github.com/LeonNagant/MaaGF1_Test/issues/160) 中提到了一个部分显卡可能出现的GDI失效的问题。因此在Agent中提供了一个如此的窗口优化器：
 
 ```json
 "Borderless_Optimize_Node": {
@@ -410,4 +410,4 @@ https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=12345678-abcd-1a1b-2a2b-123
 1. `去除窗口装饰`，用于移除游戏的工具栏、边框等；
 2. `恢复窗口装饰`，用于恢复游戏的工具栏、边框等。
 
-&emsp;&emsp;**注意**：此方式以过时，在MaaFw 5.0之后的版本中，提供了新的截图方式以解决GDI问题。
+&emsp;&emsp;**注意**：此方式已过时，在MaaFw 5.0之后的版本中，提供了新的截图方式以解决GDI问题。
