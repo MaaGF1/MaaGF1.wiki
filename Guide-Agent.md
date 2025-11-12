@@ -3,11 +3,14 @@
 &emsp;&emsp;本篇文章用于说明如何启用MaaGFL中的Agent功能，当前实现了如下接口：
 
 1. 外部通知；
-2. 看门狗。
+2. 看门狗；
+3. [窗口优化](#42-窗口优化)。
 
 &emsp;&emsp;Release版本中对应的Agent将会以名为`maa_agent.exe`的后台程序独立运行，可以在任务管理器中查看。
 
 ## 一、快速开始
+
+&emsp;&emsp;本节内容将讲述如何配置外部通知，并将其配置到Maa中。
 
 ### 1.1 配置文件
 
@@ -333,6 +336,7 @@ Release默认选择以二进制的方式运行Agent，以避免用户手动安�
 ```sh
 .
 ├── action                      # Custom Action
+│   ├── borderless.py               # 去除窗口装饰
 │   ├── include.py                  # 导入与全局变量
 │   ├── __init__.py                 # init
 │   ├── input.py                    # 鼠标、键盘事件
@@ -374,3 +378,36 @@ https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=12345678-abcd-1a1b-2a2b-123
 ```
 
 只需要使用`12345678-abcd-1a1b-2a2b-1234567890a`填入`agent.conf`即可。
+
+### 4.2 窗口优化
+
+&emsp;&emsp;在 LeonNagant/MaaGF1_Test#160 中提到了一个部分显卡可能出现的GDI失效的问题。因此在Agent中提供了一个如此的窗口优化器：
+
+```json
+"Borderless_Optimize_Node": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "borderless_optimize",
+    "custom_action_param": {
+        "target_width": 1280,
+        "target_height": 720,
+        "window_pattern": null,
+        "dpi_aware": true,
+        "force_dpi": null,
+        "disable_dwm": true,
+        "topmost": false,
+        "precise_positioning": true
+    },
+    "pre_delay": 500,
+    "post_delay": 1000
+}
+```
+
+这里默认用于指定游戏《少女前线》的窗口，如有需要可以自行修改`window_pattern`、DPI等参数用于适配其他窗口。
+
+&emsp;&emsp;在`MaaGFL`的任务列表的`CustomServer`中，提供了：
+
+1. `去除窗口装饰`，用于移除游戏的工具栏、边框等；
+2. `恢复窗口装饰`，用于恢复游戏的工具栏、边框等。
+
+&emsp;&emsp;**注意**：此方式以过时，在MaaFw 5.0之后的版本中，提供了新的截图方式以解决GDI问题。
