@@ -86,6 +86,7 @@ assets/resource/
 - 执行 `install.py` 进行应用打包
 - 集成 MaaFramework 运行时
 - 合并 MFAAvalonia UI 组件
+- 使用 pyinstaller编译`/agent`下相关代码
 - 生成构建报告
 
 4. 生成报告文档
