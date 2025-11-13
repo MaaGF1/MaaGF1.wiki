@@ -1,7 +1,8 @@
 ## 入门
 
-* [架构综述](Guide-Arch)
+* [下载并运行](Tutorial-Begin)
 
 ## 进阶
 
-* [Agent指南](Guide-Agent)
+* [架构综述](Advanced-Arch)
+* [Agent指南](Advanced-Agent)
