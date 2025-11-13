@@ -38,7 +38,7 @@ assets/resource/
 
 ### 1.4 扩展服务 (Agent System)
 
-详细见[Agent指南](Guide-Agent)
+详细见[Agent指南](Advanced-Agent)
 
 ## 二、Workflow
 
