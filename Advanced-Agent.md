@@ -273,16 +273,13 @@ WD_Interval=5.0
 
 &emsp;&emsp;额外地，在pipeline中调用可以只使用`watchdog_feed`，不一定需要显式指定`watchdog_stop`。
 
-<!-- 2.2.2 锚点 -->
-<span id = "ch:2.2.2"></span>
-
 #### 2.2.2 pipeline编写
 
 &emsp;&emsp;因此，对于一个包含有完整看门狗功能的pipeline，有如下的两种调用方式：
 
 ##### 显式模式
 
-1. 首先，通过`watchdog_feed`包含参数`timeout_ms`进行看门狗的初始化；
+1. 首先，通过`watchdog_feed`包含参数`timeout_ms`进行看门狗的初始化；若第一次`feed`中使用的`timeout_ms`为`500`，第二次`feed`其为`1000`，那么`timeout_ms`将更新为`1000`，并发送一次外部通知；
 2. 接着，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于`timeout_ms`；
 3. 最后，在pipeline退出时，通过`watchdog_stop`显式地结束看门狗。
 
@@ -304,6 +301,93 @@ WD_Interval=5.0
     ]
 },
 ```
+
+##### 典型用法
+
+&emsp;&emsp;以灰域探查为例，我们期望实现一个如此的看门狗：
+
+1. 当打灰正常运行的时候，它什么也不做；
+2. 当打灰出现异常(如卡在人形拆解、战斗结算时)，看门狗通过外部通知发送一条消息。
+
+其简化代码如下：
+
+```json
+{
+	"!开始打灰": {
+		"recognition": "DirectHit",
+		"action": "Custom",
+		"custom_action": "watchdog_feed",
+		"custom_action_param": {
+			"timeout_ms": 300000,
+   // Note: 如果任务执行时多次触发任务(开始打灰)，那么后续进入(开始打灰)将收到多次Update提醒，属于正常现象
+			"info": "开始打灰 - 看门狗300秒超时 (提示Update时, 打灰仍然正常运行)"
+		},
+		"next": [
+			"灰域_选择地图",
+			"灰域_进入灰域",
+			"灰域_灰域检测",
+			"灰域_奇遇代理"
+		],
+		"interrupt": "灰域_领取奖励"
+	},
+	"灰域_进入灰域": {
+		"recognition": "OCR",
+		"expected": "灰域探查",
+		"action": "LongPress",
+		"duration": 10,
+		"next": [
+			"灰域_战斗页探查识图",
+			"灰域_灰域检测",
+			"灰域_进入灰域"
+		]
+	},
+
+    // ......
+
+	"灰域_确认切换": {
+		"recognition": "OCR",
+		"roi": [569, 393, 272, 225],
+		"expected": "确定",
+		"action": "LongPress",
+		"duration": 10,
+		"post_delay": 3000,
+		"next": [
+			"灰域_喂狗"
+		]
+	},
+	"灰域_喂狗": {
+		"recognition": "DirectHit",
+		"action": "Custom",
+		"custom_action": "watchdog_feed",
+		"next": [
+			"灰域_检测"
+		]
+	},
+
+    // ......
+
+	"灰域_结算检测": {
+		"recognition": "OCR",
+		"roi": [424, 604, 75, 51],
+		"expected": "积分",
+		"action": "Click",
+		"target": [1130, 581, 56, 45],
+		"post_delay": 5000,
+		"next": [
+			"灰域_领取奖励",
+			"灰域_灰域检测"
+		]
+	},
+	
+    // ......
+}
+```
+
+&emsp;&emsp;上述pipeline简单逻辑如下：
+
+1. 在开始任务的同时，对看门狗进行初始化，设置超时为300秒(即，300秒没有发送feed事件，那么则发送一次外部通知)；
+2. 在打灰的任务进行时(不断刷新地图)，每次刷新就执行一次`watchdog_feed`(更新看门狗的`last_feed_time`)；
+3. 当打灰出现异常时(无法正常刷新地图，并执行`watchdog_feed`)，后台`maa_agent.exe`检测到`last_feed_time > 300s`时，发送一次外部通知。
 
 ## 三、Python
 
