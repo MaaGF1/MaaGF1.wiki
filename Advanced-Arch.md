@@ -1,8 +1,17 @@
-# 架构综述
+# 项目架构
 
 &emsp;&emsp;本篇文章简要讲述本仓库使用的技术栈。
 
 ## 一、核心架构组件
+
+&emsp;&emsp;本仓库使用的架构如下：
+
+```
+MFAAvalonia --load-> MaaFramework (core)
+			--load-> MaaGF1 (resource)
+```
+
+其中，`MaaFramework`版本在`MFAAvalonia`编译、发布过程中指定(集成)，在`1.8`版本之后，`MaaGF1`不再直接依赖于`MaaFramework`。
 
 ### 1.1 框架基础 ([MaaFramework](https://github.com/MaaXYZ/MaaFramework))
 
@@ -24,87 +33,55 @@
 
 **资源组织结构**：
 
-```
+```sh
 assets/resource/
-├── image/           # 图像识别模板
-│   ├── combat/      # 战斗相关模板
-│   ├── dormitory/   # 宿舍功能模板
-│   └── public/      # 通用模板
-├── pipeline/        # 流程定义
-│   └── tasks/       # 任务配置
-└── model/           # AI模型文件
-    └── ocr/         # OCR识别模型
+├── image/				# 图像识别模板
+├── pipeline/			# 流程定义
+│   └── tasks/			# 任务配置
+└── model/				# AI模型文件
+    └── ocr/			# OCR识别模型
+```
+
+其中，`pipeline/tasks`的文件树如下：
+
+```sh
+.
+├── Base				# 基地相关
+│   ├── Cafe				# 咖啡厅兵棋
+│   └── Dormitory			# 宿舍偷电、点赞
+├── Custom				# Agent测试项
+├── Farm				# 种田
+│   ├── Experience			# 经验 (13-4, 8-1n, 跑步机)
+│   ├── GrayZone			# 灰域
+│   └── Resources			# 四项 (捡垃圾, 指挥官后勤, 炼金)
+├── public				# 通用 (人形拆解)
+└── Rescue				# 救援
+    ├── Activity			# 活动打捞
+    ├── Doll				# 人形救援
+    └── Equipment			# 装备打捞
 ```
 
 ### 1.4 扩展服务 (Agent System)
 
 详细见[Agent指南](Advanced-Agent)
 
-## 二、Workflow
+## 二、项目架构
 
-### 2.1 Check Workflow
+&emsp;&emsp;本项目的文件树如下：
 
-#### 2.1.1 触发条件
-
-- 推送到任意分支且涉及 `.github/workflows/check.yml`、`assets/**` 或 `**.py` 文件
-- Pull Request 中包含上述路径的修改
-- 手动触发
-
-#### 2.1.2 主要职责
-
-- 资源包完整性验证：使用 MaaFramework 的 Python 绑定 (`maafw`) 检查资源包结构
-- 图像模板有效性：验证识别模板的格式和可用性  
-- Pipeline 配置检查：确保任务流程定义的语法正确性
-- 依赖关系验证：检查资源间的引用关系
-
-### 2.2 Install Workflow  
-
-#### 2.2.1 触发条件
-
-- 推送标签 (`v*`) 或任意分支修改
-- Pull Request 涉及构建相关文件
-- 手动触发
-
-#### 2.2.2 处理逻辑
-
-1. meta
-
-- 版本标签解析和生成
-- 发布类型判断（Release vs CI Build）
-- 构建信息汇总
-
-2. 依赖处理
-
-- **MaaFramework**：自动下载最新 Release
-- **MFAAvalonia**：智能选择最新 UI 框架
-  - 比较 `SwordofMorning/MFAAvalonia` 和 `SweetSmellFox/MFAAvalonia`
-  - 基于发布时间自动选择最新版本
-- **Python 依赖**：pyinstaller、MaaFw、Pillow、numpy 等
-
-3. install
-
-- 执行 `install.py` 进行应用打包
-- 集成 MaaFramework 运行时
-- 合并 MFAAvalonia UI 组件
-- 使用 pyinstaller编译`/agent`下相关代码
-- 生成构建报告
-
-4. 生成报告文档
-
-- **CI 构建**：上传为 GitHub Actions Artifacts
-- **Release 构建**：自动发布到 GitHub Releases
-- 生成 Changelog 和发布说明
-
-### 2.3 Interface Workflow
-
-#### 2.3.1 触发条件
-
-- `assets/interface.json` 文件变更
-- Pull Request 涉及接口配置修改
-- 手动触发
-
-#### 2.3.2 验证内容
-
-- JSON 语法正确性检查
-- Unicode 编码兼容性验证
-- 文件完整性确认
+```sh
+.
+├── agent						# Agent源码
+├── assets						# 业务逻辑
+├── deps						# MaaFw依赖
+├── docs						# 文档
+├── .github						# github配置
+├── .gitignore
+├── .gitmodules
+├── LICENSE
+├── .maapipeline-format			# json格式化配置
+├── mk							# "编译"配置
+├── README.md
+├── tools						# 开发工具
+└── .vscode
+```
