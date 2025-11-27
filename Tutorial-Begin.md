@@ -4,9 +4,9 @@
 
 ## 一、下载
 
-&emsp;&emsp;在[releases](https://github.com/LeonNagant/MaaGF1_Test/releases)中包含了历史发行版本，其中`latest`标签表示该包为最新稳定版；`Pre-release`表示该包为预发行版。
+&emsp;&emsp;在[releases](https://github.com/MaaGF1/MaaGF1/releases)中包含了历史发行版本，其中`latest`标签表示该包为最新稳定版；`Pre-release`表示该包为预发行版。
 
-&emsp;&emsp;以[latest](https://github.com/LeonNagant/MaaGF1_Test/releases/latest)为例，在其页面中`Assets`一栏的`MaaGF1-GUI-vA.B.C-ARCH-.zip`即为发行包。其中：
+&emsp;&emsp;以[latest](https://github.com/MaaGF1/MaaGF1/releases/latest)为例，在其页面中`Assets`一栏的`MaaGF1-GUI-vA.B.C-ARCH-.zip`即为发行包。其中：
 
 1. `vA.B.C`对应版本编号，例如`v1.2.3`；
 2. `ARCH`为运行平台架构，仅支持`aarch64`或`x86-64`。
