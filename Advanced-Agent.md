@@ -2,9 +2,8 @@
 
 &emsp;&emsp;本篇文章用于说明如何启用MaaGFL中的Agent功能，当前实现了如下接口：
 
-1. 外部通知；
-2. 看门狗；
-3. [窗口优化](#42-窗口优化)。
+1. [外部通知](#21-外部通知)；
+2. [MATLAB风格解释器](#22-matlab风格解释器)。
 
 &emsp;&emsp;Release版本中对应的Agent将会以名为`maa_agent.exe`的后台程序独立运行，可以在任务管理器中查看。
 
@@ -28,12 +27,6 @@ Bot_Token=
 Chat_ID=
 # Wechat Bot Webhook
 Webhook_Key=
-
-##### Section II : Watchdog
-
-# Watchdog check interval in seconds (default: 5.0)
-# Recommended range: 0.5 - 3600 seconds
-WD_Interval=5.0
 ```
 
 其中：
@@ -41,8 +34,7 @@ WD_Interval=5.0
 1. `Default_ExtNotify`用于指定外部通知接口，选填`Telegram`或`Wechat`；
 2. (可选)`Bot_Token`为Telegram Bot Token；
 3. (可选)`Chat_ID`为Telegram Bot与你账号直接的Chat ID；
-4. (可选)`Webhook_Key`为企业微信群通知的Webhook；
-5. `WD_Interval`用于指定看门狗轮询间隔时间，单位为秒。
+4. (可选)`Webhook_Key`为企业微信群通知的Webhook。
 
 ### 1.2 创建外部通知
 
@@ -66,7 +58,7 @@ WD_Interval=5.0
 5049126023
 ```
 
-#### 1.2.2 Wechat
+#### 1.2.3 Wechat
 
 1. 首先创建一个企业微信的群聊天(如果人数不足，则创建两个Bot将其邀请到群聊中)；
 2. 在群聊天中找到**消息推送**，选择添加一个消息推送，这里我们需要填入名称、描述等；
@@ -97,28 +89,20 @@ Bot_Token=1234567890:AAEC_WfYcYFVrPEMILisj60VeLVlkjvtoI8
 Chat_ID=5049126023
 # Wechat Bot Webhook
 Webhook_Key=12345678-abcd-1a1b-2a2b-1234567890a
-
-##### Section II : Watchdog
-
-# Watchdog check interval in seconds (default: 5.0)
-# Recommended range: 0.5 - 3600 seconds
-WD_Interval=5.0
 ```
 
-&emsp;&emsp;在MaaGFL中`Custom Server`一栏中提供了多个测试用例：
+&emsp;&emsp;在MaaGF1任务列表中`Custom`一栏中提供了多个测试用例：
 
 1. `默认外部通知接口`，通过`Default_ExtNotify`指定的接口发送一条测试消息；
 2. `Telegram消息测试`，向Telegram发送一条测试消息；
-3. `企业微信消息测试`，向企业微信群通知发送一条测试消息；
-4. `看门狗测试_正常情况`，测试看门狗运行状况，依赖于`默认外部通知接口`，将会在相应平台收到含有`[watchdog]`标识的消息；
-5. `看门狗测试_超时情况`，测试看门狗运行状况，依赖于`默认外部通知接口`，将会在相应平台收到含有`[watchdog]`标识的消息。
+3. `企业微信消息测试`，向企业微信群通知发送一条测试消息。
 
 ## 二、Pipeline
 
 &emsp;&emsp;本节将介绍编写MaaFw Pipeline中提供的Custom Action，以方便开发人员使用。这些测试用例都可以在：
 
 ```sh
-/assets/resource/pipeline/tasks/CustomServer
+/assets/resource/pipeline/tasks/Custom
 ```
 
 中找到完整的参考用例。
@@ -159,235 +143,193 @@ WD_Interval=5.0
 3. `message`为传出的消息，通过`parameters`进行参数化配置；
 4. `increment_Task_Counter`目前在Python中编写了一个计数器，每调用一次`count`将增加`1`。
 
-### 2.2 看门狗
+### 2.2 MATLAB风格解释器
 
-#### 2.2.1 简介
+&emsp;&emsp;本节内容旨在提供一个图灵完备的脚本计算环境。通过引入`matlab_calculate`自定义动作，Pipeline 编写者可以在任务执行过程中进行变量存储、数学运算、时间计算以及基于逻辑条件的流程跳转。
 
-&emsp;&emsp;看门狗的工作流程如下：
+&emsp;&emsp;其中所有功能均通过`custom_action: "matlab_calculate"`实现。
 
-```c
-/*
- *                         [开始]
- *                           |
- *                           v
- *                [启动看门狗 watchdog_feed]
- *                           |
- *                           v
- *                 +---------+----------------------------------------+
- *                 |                                                  |
- *                 v                                                  v
- * [AgentServer按WD_Interval定期轮询状态]          [Pipeline执行，定期调用watchdog_feed更新last_feed]
- *                 |                                                  |
- *                 v                                                  |
- *          [检查last_feed是否超时?] <----------------------------------+
- *                 |
- *                 v
- *            超时判断分支:
- *                 |
- *       +---------+---------+----------------------+
- *       |                   |                      |
- *       v                   v                      v
- * [last_feed>timeout_ms] [用户手动终止] [pipeline调用watchdog_stop]
- *       |                   |                      |
- *       v                   v                      v
- *   [发送外部通知]        [按超时处理]            [发送外部通知]
- *       |                   |                      |
- *       v                   v                      v
- *   [关闭看门狗]          [关闭看门狗]             [关闭看门狗]
- *       |                   |                      |
- *       +-------------------+----------------------+
- *                           |
- *                           v
- *                         [结束]
- * 
- * 注释说明:
- * - WD_Interval: AgentServer轮询看门狗状态的时间间隔
- * - last_feed: 看门狗最后一次被喂食的时间戳
- * - timeout_ms: 看门狗超时阈值(毫秒)
- * - watchdog_feed(): 喂食看门狗函数，更新last_feed时间戳
- * - watchdog_stop(): 显式停止看门狗函数
- */
-```
+#### 2.1.1 变量赋值与初始化
 
-&emsp;&emsp;`watchdog_feed`调用方式如下：
+&emsp;&emsp;不需要显式声明类型，直接赋值即可。如果 syntax 中包含 `=`，则视为赋值操作。
 
 ```json
-"Feed_Watchdog_1": {
-    "recognition": "DirectHit",
-    "action": "Custom",
-    "custom_action": "watchdog_feed",
-    "custom_action_param": {
-        "timeout_ms": 10000,
-        "info": "正常测试看门狗 - 10秒超时 - 第1次喂狗"
-    },
-    "pre_delay": 100,
-    "post_delay": 500,
-    "next": [
-        "Notify_Status_1"
-    ]
-},
-```
-
-或是：
-
-```json
-"Feed_Watchdog_2": {
-    "recognition": "DirectHit",
-    "action": "Custom",
-    "custom_action": "watchdog_feed",
-    "custom_action_param": {
-        "info": "第2次喂狗"
-    },
-    "pre_delay": 2000,
-    "post_delay": 500,
-    "next": [
-        "Notify_Status_2"
-    ]
-},
-```
-
-其中：
-
-1. `"timeout_ms": 10000,`用于指定看门狗超时阈值(如果不填，则使用默认的30秒作为超时阈值)；
-2. `"info": "第2次喂狗"`用于自定义调试输出内容(可以不填)。
-
-注意：如追求简洁，可以不传入`custom_action_param`，见([2.2.2小节](#222-pipeline编写))pipeline编写。
-
-&emsp;&emsp;`watchdog_stop`调用方式如下：
-
-```json
-"Stop_Watchdog": {
-    "recognition": "DirectHit",
-    "action": "Custom",
-    "custom_action": "watchdog_stop",
-    "custom_action_param": {
-        "info": "正常测试完成，手动停止看门狗"
-    },
-    "pre_delay": 100,
-    "post_delay": 500,
-    "next": [
-        "Final_Notify"
-    ]
-},
-```
-
-&emsp;&emsp;额外地，在pipeline中调用可以只使用`watchdog_feed`，不一定需要显式指定`watchdog_stop`。
-
-#### 2.2.2 pipeline编写
-
-&emsp;&emsp;因此，对于一个包含有完整看门狗功能的pipeline，有如下的两种调用方式：
-
-##### 显式模式
-
-1. 首先，通过`watchdog_feed`包含参数`timeout_ms`进行看门狗的初始化；若第一次`feed`中使用的`timeout_ms`为`500`，第二次`feed`其为`1000`，那么`timeout_ms`将更新为`1000`，并发送一次外部通知；
-2. 接着，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于`timeout_ms`；
-3. 最后，在pipeline退出时，通过`watchdog_stop`显式地结束看门狗。
-
-##### feed only模式
-
-1. 首先，通过`watchdog_feed`不含有`timeout_ms`或`custom_action_param`进行初始化，在`WatchdogFeedAction`中使用默认的30秒超时；
-2. 接着，在pipeline循环中，定期通过`watchdog_feed`喂狗，feed间隔不应该大于30秒；
-3. 最后，在pipeline退出时，不需要通过`watchdog_stop`或其他操作关闭看门狗，等待看门狗超时后自行关闭。
-
-因此，feed only模式的最简形式为：
-
-```json
-"Feed_Watchdog": {
-    "recognition": "DirectHit",
-    "action": "Custom",
-    "custom_action": "watchdog_feed",
-    "next": [
-        "Notify_Status_1"
-    ]
-},
-```
-
-##### 典型用法
-
-&emsp;&emsp;以灰域探查为例，我们期望实现一个如此的看门狗：
-
-1. 当打灰正常运行的时候，它什么也不做；
-2. 当打灰出现异常(如卡在人形拆解、战斗结算时)，看门狗通过外部通知发送一条消息。
-
-其简化代码如下：
-
-```json
+// 隐式初始化：A = 0
 {
-	"!开始打灰": {
-		"recognition": "DirectHit",
-		"action": "Custom",
-		"custom_action": "watchdog_feed",
-		"custom_action_param": {
-			"timeout_ms": 300000,
-   // Note: 如果任务执行时多次触发任务(开始打灰)，那么后续进入(开始打灰)将收到多次Update提醒，属于正常现象
-			"info": "开始打灰 - 看门狗300秒超时 (提示Update时, 打灰仍然正常运行)"
-		},
-		"next": [
-			"灰域_选择地图",
-			"灰域_进入灰域",
-			"灰域_灰域检测",
-			"灰域_奇遇代理"
-		],
-		"interrupt": "灰域_领取奖励"
-	},
-	"灰域_进入灰域": {
-		"recognition": "OCR",
-		"expected": "灰域探查",
-		"action": "LongPress",
-		"duration": 10,
-		"next": [
-			"灰域_战斗页探查识图",
-			"灰域_灰域检测",
-			"灰域_进入灰域"
-		]
-	},
+    "Init_A": {
+        "action": "Custom",
+        "custom_action": "matlab_calculate",
+        "custom_action_param": {
+            "syntax": "A = 0"
+        },
+        "next": ["Next_Node"]
+    }
+}
 
-    // ......
-
-	"灰域_确认切换": {
-		"recognition": "OCR",
-		"roi": [569, 393, 272, 225],
-		"expected": "确定",
-		"action": "LongPress",
-		"duration": 10,
-		"post_delay": 3000,
-		"next": [
-			"灰域_喂狗"
-		]
-	},
-	"灰域_喂狗": {
-		"recognition": "DirectHit",
-		"action": "Custom",
-		"custom_action": "watchdog_feed",
-		"next": [
-			"灰域_检测"
-		]
-	},
-
-    // ......
-
-	"灰域_结算检测": {
-		"recognition": "OCR",
-		"roi": [424, 604, 75, 51],
-		"expected": "积分",
-		"action": "Click",
-		"target": [1130, 581, 56, 45],
-		"post_delay": 5000,
-		"next": [
-			"灰域_领取奖励",
-			"灰域_灰域检测"
-		]
-	},
-	
-    // ......
+// 显式计算赋值
+{
+    "Calc_B": {
+        "action": "Custom",
+        "custom_action": "matlab_calculate",
+        "custom_action_param": {
+            "syntax": "B = 5 * 10 + 2"
+        },
+        "next": ["Next_Node"]
+    }
 }
 ```
 
-&emsp;&emsp;上述pipeline简单逻辑如下：
+#### 2.2.2 引用变量进行运算
 
-1. 在开始任务的同时，对看门狗进行初始化，设置超时为300秒(即，300秒没有发送feed事件，那么则发送一次外部通知)；
-2. 在打灰的任务进行时(不断刷新地图)，每次刷新就执行一次`watchdog_feed`(更新看门狗的`last_feed_time`)；
-3. 当打灰出现异常时(无法正常刷新地图，并执行`watchdog_feed`)，后台`maa_agent.exe`检测到`last_feed_time > 300s`时，发送一次外部通知。
+```json
+{
+    "Complex_Calc": {
+        "action": "Custom",
+        "custom_action": "matlab_calculate",
+        "custom_action_param": {
+            // 支持复杂的数学表达式
+            "syntax": "C = (A + B) / 2"
+        },
+        "next": ["Next_Node"]
+    }
+}
+```
+
+#### 2.2.3 逻辑分支 (If-Else)
+
+&emsp;&emsp;如果在参数中提供了 `true` 或 `false` 字段，`syntax` 将被视为布尔表达式。
+
+* 如果表达式结果为 **True**，跳转到 `true` 指定的节点。
+* 如果表达式结果为 **False**，跳转到 `false` 指定的节点。
+* 如果不指定某一个分支（如只写了 `true`），当条件不满足时，将默认执行 `next` 数组中的节点。
+
+```json
+{
+    "Check_Condition": {
+        "action": "Custom",
+        "custom_action": "matlab_calculate",
+        "custom_action_param": {
+            "syntax": "C >= 100",
+            "true": "Task_Success_Node",
+            "false": "Task_Retry_Node"
+        }
+        // 注意：当触发 override_next 时，这里的 next 会被忽略
+    }
+}
+```
+
+#### 2.2.4 时间操作
+
+&emsp;&emsp;系统内置特殊变量/函数 `_get_time` (返回当前Unix时间戳，单位秒，浮点数)。
+
+```json
+// 1. 记录开始时间
+{
+    "Record_Start_Time": {
+        "action": "Custom",
+        "custom_action": "matlab_calculate",
+        "custom_action_param": {
+            "syntax": "Start_Time = _get_time"
+        },
+        "next": ["Do_Something_Long"]
+    }
+}
+
+// ... 执行一些耗时任务 ...
+
+// 2. 检查是否超时 (例如超时阈值为 60秒)
+{
+    "Check_Timeout": {
+        "action": "Custom",
+        "custom_action": "matlab_calculate",
+        "custom_action_param": {
+            "syntax": "_get_time - Start_Time > 60",
+            "true": "Timeout_Handler",
+            "false": "Continue_Task"
+        }
+    }
+}
+```
+
+#### 2.2.5 内存管理 (Clear)
+
+&emsp;&emsp;支持 MATLAB 风格的清理指令。
+
+```json
+{
+    "Cleanup": {
+        "action": "Custom",
+        "custom_action": "matlab_calculate",
+        "custom_action_param": {
+            // 语法1: 清除特定变量
+            "syntax": "clear A" 
+            
+            // 语法2: 清除所有变量 (重置环境)
+            // "syntax": "clear all"
+        }
+    }
+}
+```
+
+#### 2.2.6 综合运用 (配合外部通知)
+
+&emsp;&emsp;凡是在`matlab_calculate`中声明的变量均可以被`parametric_*`所解析，例如下面是一个计算斐波拉契数列的示例。
+
+```json
+{
+	"!Fibo_01_Init": {
+		"action": "Custom",
+		"custom_action": "matlab_calculate",
+		"custom_action_param": {
+            // 在程序最开始的时候声明变量: A, B, Index, Max_Count
+			"syntax": "A = 0; B = 1; Index = 0; Max_Count = 10"
+		},
+		"next": [
+			"Fibo_02_Check_Loop"
+		]
+	},
+	"Fibo_02_Check_Loop": {
+		"action": "Custom",
+		"custom_action": "matlab_calculate",
+		"custom_action_param": {
+			"syntax": "Index < Max_Count",
+			"true": "Fibo_03_Log_Current",
+			"false": "Fibo_05_End"
+		}
+	},
+	"Fibo_03_Log_Current": {
+		"action": "Custom",
+		"custom_action": "parametric_extnotify",
+		"custom_action_param": {
+			"type": "info",
+            // 这里使用的 Index 和 B 都是Matlab workspace中的变量
+            // 因此可以直接通过 parametric_extnotify 传出
+			"message": "Fibonacci Sequence [{Index}]: {B}"
+		},
+		"next": [
+			"Fibo_04_Calculate_Next"
+		]
+	},
+	"Fibo_04_Calculate_Next": {
+		"action": "Custom",
+		"custom_action": "matlab_calculate",
+		"custom_action_param": {
+			"syntax": "Temp = A + B; A = B; B = Temp; Index = Index + 1"
+		},
+		"next": [
+			"Fibo_02_Check_Loop"
+		]
+	},
+	"Fibo_05_End": {
+		"action": "Custom",
+		"custom_action": "parametric_extnotify",
+		"custom_action_param": {
+			"type": "info",
+			"message": "Fibonacci Calculation Completed."
+		}
+	}
+}
+```
 
 ## 三、Python
 
@@ -419,20 +361,19 @@ Release默认选择以二进制的方式运行Agent，以避免用户手动安�
 
 ```sh
 .
-├── action                      # Custom Action
-│   ├── borderless.py               # 去除窗口装饰
-│   ├── include.py                  # 导入与全局变量
-│   ├── __init__.py                 # init
-│   ├── input.py                    # 鼠标、键盘事件
-│   ├── log.py                      # 日志、外部通知
-│   └── watchdog.py                 # 看门狗
-├── agent.conf                  # 程序配置文件
-├── build.spec                  # pyinstaller
-├── main.py                     # main
-├── my_reco.py                  # Custom Recognition 占位符
-└── utils                       # Utils
-    ├── config.py                   # 配置文件解析器
-    └── __init__.py                 # init
+├── action                  # Action类
+│   ├── __init__.py             # init
+│   ├── log.py                  # 日志、外部通知
+│   └── matlab.py               # matlab风格解释器
+├── agent.conf              # agent配置参数
+├── main.py                 # main, 主程序入口
+├── mk                      # 编译打包
+│   ├── build.py                # 编译脚本
+│   └── build.spec              # 编译配置
+├── my_reco.py              # Recognition类, 占位符
+└── utils                   # Utils类
+    ├── config.py               # 配置读取器
+    └── __init__.py             # init
 ```
 
 ## 四、附录
@@ -462,36 +403,3 @@ https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=12345678-abcd-1a1b-2a2b-123
 ```
 
 只需要使用`12345678-abcd-1a1b-2a2b-1234567890a`填入`agent.conf`即可。
-
-### 4.2 窗口优化
-
-&emsp;&emsp;在 [LeonNagant/MaaGF1_Test#160](https://github.com/LeonNagant/MaaGF1_Test/issues/160) 中提到了一个部分显卡可能出现的GDI失效的问题。因此在Agent中提供了一个如此的窗口优化器：
-
-```json
-"Borderless_Optimize_Node": {
-    "recognition": "DirectHit",
-    "action": "Custom",
-    "custom_action": "borderless_optimize",
-    "custom_action_param": {
-        "target_width": 1280,
-        "target_height": 720,
-        "window_pattern": null,
-        "dpi_aware": true,
-        "force_dpi": null,
-        "disable_dwm": true,
-        "topmost": false,
-        "precise_positioning": true
-    },
-    "pre_delay": 500,
-    "post_delay": 1000
-}
-```
-
-这里默认用于指定游戏《少女前线》的窗口，如有需要可以自行修改`window_pattern`、DPI等参数用于适配其他窗口。
-
-&emsp;&emsp;在`MaaGFL`的任务列表的`CustomServer`中，提供了：
-
-1. `去除窗口装饰`，用于移除游戏的工具栏、边框等；
-2. `恢复窗口装饰`，用于恢复游戏的工具栏、边框等。
-
-&emsp;&emsp;**注意**：此方式已过时，在MaaFw 5.0之后的版本中，提供了新的截图方式以解决GDI问题。
