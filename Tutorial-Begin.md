@@ -15,21 +15,29 @@
 
 ### 1.2 Assets介绍
 
-&emsp;&emsp;进一步地，在`1.9`之后的版本中，一次完整的Release中包含了如下内容。以`v1.9.0-alpha.1`为例：
+&emsp;&emsp;进一步地，在`1.10`之后的版本中，一次完整的Release中包含了如下内容。以`v1.10.0-alpha.1`为例：
 
 ```sh
-logdog-linux-x86_64-v1.0.0.zip                  # 适用于Linux的MaaFramework看门狗
-logdog-win-x86_64-v1.0.0.zip                    # 适用于Windows的MaaFramework看门狗
-MaaGF1-GUI-v1.9.0-alpha.1-aarch64-Agent.zip     # 包含 Agent功能的、适用于Arm64(AArch64)架构-Windows平台的MaaGF1 — (Standard)
-MaaGF1-GUI-v1.9.0-alpha.1-aarch64.zip           # 不含 Agent功能的、适用于Arm64(AArch64)架构-Windows平台的MaaGF1 - (Agent)
-MaaGF1-GUI-v1.9.0-alpha.1-x86_64-Agent.zip      # 包含 Agent功能的、适用于X86-64(X64、AMD64)架构-Windows平台的MaaGF1 — (Standard)
-MaaGF1-GUI-v1.9.0-alpha.1-x86_64.zip            # 不含 Agent功能的、适用于X86-64(X64、AMD64)架构-Windows平台的MaaGF1 - (Agent)
+logdog-linux-x86_64-v2.1.0.zip                  # 适用于Linux的MaaFramework看门狗
+logdog-win-x86_64-v2.1.0.zip                    # 适用于Windows的MaaFramework看门狗
+
+MaaGF1-GUI-v1.10.0-alpha.1-aarch64.zip          # 不含 Agent 功能的、适用于Arm64(AArch64)架构-Windows平台的MaaGF1 - (Standard)
+MaaGF1-GUI-v1.10.0-alpha.1-aarch64-Agent.zip    # 在 Standard 基础上增加 Agent 进程，用于启用其他更复杂逻辑的脚本 - (Agent)
+
+MaaGF1-GUI-v1.10.0-alpha.1-x86_64.zip           # 不含 Agent 功能的、适用于X86-64(X64、AMD64)架构-Windows平台的MaaGF1 - (Standard)
+MaaGF1-GUI-v1.10.0-alpha.1-x86_64-Agent.zip     # 在 Standard 基础上增加 Agent 进程，用于启用其他更复杂逻辑的脚本 - (Agent)
+MaaGF1-GUI-v1.10.0-alpha.1-x86_64-Luna.zip      # 在 Agent 基础上，将MaaFw替换为`MaaGF1/MaaFw`，用于启用PostMessage的后台点击 - (Luna)
+
+MaaGF1-GUI-v1.10.0-alpha.1-x86_64.zip           # 仅包含资源的压缩包，用于轻量级升级
 MaaGFL-Docs-PDF.zip                             # MaaGF1的离线版手册
+
 Source code (zip)                               # 以zip格式压缩的源码
 Source code (tar.gz)                            # 以tar.gz格式压缩的源码
 ```
 
 &emsp;&emsp;`MaaGF1`部分功能可能使用`Agent`相关内容，如需要启用这部分功能，则下载`(Agent)`版本；如无需启用，则直接下载标准版`(Standard)`即可。
+
+&emsp;&emsp;`Luna`版本的[后台技术原理与使用说明](Advanced-BackgroundClick)。
 
 ## 二、运行
 
@@ -50,7 +58,7 @@ Source code (tar.gz)                            # 以tar.gz格式压缩的源码
 
 &emsp;&emsp;在`MFAAvalonia`中存在多个子窗口：
 
-1. **连接**：确保`当前控制器`所选中的窗口是游戏《少女前线》，**注意**：`MaaGF1 1.8`之后的版本需要在“当前控制器”中手动指定窗口，该问题将在`1.9`之后修复；
+1. **连接**：确保`当前控制器`所选中的窗口是游戏《少女前线》；
 2. **资源类型**：目前支持国服和美服；
 3. **任务列表**：用于选择MaaGF1中的不同脚本；
 4. **任务设置**：用于选择**任务列表**中的脚本子选项，例如选择不同打捞人形等；
