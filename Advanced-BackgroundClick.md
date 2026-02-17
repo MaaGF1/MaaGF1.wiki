@@ -21,7 +21,7 @@
 3. 调用`tools/hack/luna`下的Python程序：
     ```bash
     # install frida-tools first
-    pip install frida-tool
+    pip install frida-tools
     # go to luna cwd
     cd tools/hack/luna/
     # run main.py
